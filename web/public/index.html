@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenRouter MCP Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #242836;
+      --border: #2e3348;
+      --text: #e1e4ed;
+      --text-dim: #8b8fa3;
+      --accent: #6c63ff;
+      --accent-light: #8b84ff;
+      --green: #34d399;
+      --yellow: #fbbf24;
+      --red: #f87171;
+      --blue: #60a5fa;
+      --orange: #fb923c;
+      --pink: #f472b6;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      padding: 1.5rem 2rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    header h1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    header h1 span { color: var(--accent); }
+
+    .refresh-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      padding: 0.4rem 0.8rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.15s;
+    }
+    .refresh-btn:hover { color: var(--text); border-color: var(--accent); }
+
+    main { padding: 1.5rem 2rem; max-width: 1400px; margin: 0 auto; }
+
+    /* Summary Cards */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+    }
+
+    .card .label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      margin-bottom: 0.25rem;
+    }
+
+    .card .value { font-size: 1.75rem; font-weight: 700; }
+    .card .sub { font-size: 0.8rem; color: var(--text-dim); margin-top: 0.25rem; }
+
+    /* Grid layout */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+    }
+
+    .panel h2 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .chart-container { position: relative; height: 280px; }
+
+    /* Rankings table */
+    .full-width { margin-bottom: 2rem; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+
+    th {
+      text-align: left;
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-dim);
+      font-weight: 500;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--border); }
+    tr:hover td { background: var(--surface2); }
+    tr.expandable { cursor: pointer; }
+    tr.expandable td:first-child::before { content: '\25B6'; margin-right: 0.4rem; font-size: 0.6rem; color: var(--text-dim); transition: transform 0.15s; display: inline-block; }
+    tr.expandable.expanded td:first-child::before { transform: rotate(90deg); }
+
+    tr.detail-row { display: none; }
+    tr.detail-row.visible { display: table-row; }
+    tr.detail-row td { padding: 0; border-bottom: 1px solid var(--border); }
+
+    .detail-panel {
+      background: var(--bg);
+      margin: 0;
+      padding: 1rem 1.25rem;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    @media (max-width: 900px) { .detail-grid { grid-template-columns: 1fr; } }
+
+    .detail-section h4 {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      margin-bottom: 0.4rem;
+    }
+
+    .detail-section pre {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.75rem;
+      font-size: 0.8rem;
+      line-height: 1.5;
+      overflow-x: auto;
+      max-height: 400px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text);
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    }
+
+    .detail-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .detail-meta-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.8rem;
+    }
+
+    .detail-meta-item .dm-label { color: var(--text-dim); font-size: 0.7rem; text-transform: uppercase; }
+    .detail-meta-item .dm-value { font-weight: 600; margin-top: 0.15rem; }
+
+    .tool-call-list {
+      list-style: none;
+      font-size: 0.8rem;
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      max-height: 200px;
+      overflow-y: auto;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.5rem 0.75rem;
+    }
+
+    .tool-call-list li { padding: 0.15rem 0; color: var(--text-dim); }
+    .tool-call-list li .tc-name { color: var(--accent-light); }
+
+    .files-list { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .files-list .file-tag {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.15rem 0.4rem;
+      font-size: 0.7rem;
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      color: var(--accent-light);
+    }
+
+    .score-bar {
+      display: inline-block;
+      height: 6px;
+      border-radius: 3px;
+      background: var(--accent);
+      vertical-align: middle;
+      margin-right: 0.5rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .badge-green { background: rgba(52, 211, 153, 0.15); color: var(--green); }
+    .badge-yellow { background: rgba(251, 191, 36, 0.15); color: var(--yellow); }
+    .badge-red { background: rgba(248, 113, 113, 0.15); color: var(--red); }
+    .badge-blue { background: rgba(96, 165, 250, 0.15); color: var(--blue); }
+
+    .model-name { font-weight: 500; color: var(--accent-light); }
+    .rating-stars { color: var(--yellow); }
+
+    .history-filters {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .history-filters select, .history-filters input {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.4rem 0.6rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+
+    .prompt-preview {
+      max-width: 300px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--text-dim);
+      font-size: 0.8rem;
+    }
+
+    .cost { font-family: 'SF Mono', 'Fira Code', monospace; color: var(--green); }
+
+    .empty-state { text-align: center; padding: 3rem; color: var(--text-dim); }
+    .empty-state h3 { margin-bottom: 0.5rem; color: var(--text); }
+
+    .pagination {
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+
+    .pagination button {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      padding: 0.3rem 0.75rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+
+    .pagination button:hover { border-color: var(--accent); color: var(--text); }
+    .pagination button:disabled { opacity: 0.3; cursor: default; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1><span>&#9673;</span> OpenRouter MCP Dashboard</h1>
+    <button class="refresh-btn" onclick="loadAll()">Refresh</button>
+  </header>
+
+  <main>
+    <!-- Summary Cards -->
+    <div class="cards" id="summary-cards">
+      <div class="card"><div class="label">Total Consultations</div><div class="value" id="total-consults">--</div><div class="sub" id="recent-activity"></div></div>
+      <div class="card"><div class="label">Total Spend</div><div class="value cost" id="total-spend">--</div><div class="sub" id="avg-cost"></div></div>
+      <div class="card"><div class="label">Models Used</div><div class="value" id="unique-models">--</div><div class="sub" id="rated-count"></div></div>
+      <div class="card"><div class="label">Avg Rating</div><div class="value" id="avg-rating">--</div><div class="sub" id="top-model"></div></div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="grid-2">
+      <div class="panel">
+        <h2>Cost &amp; Consultations Over Time</h2>
+        <div class="chart-container" id="cost-chart-container">
+          <canvas id="cost-chart"></canvas>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Category Breakdown</h2>
+        <div class="chart-container" id="category-chart-container">
+          <canvas id="category-chart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rankings -->
+    <div class="panel full-width">
+      <h2>Model Leaderboard</h2>
+      <div id="rankings-content"></div>
+    </div>
+
+    <!-- Consultation History -->
+    <div class="panel full-width">
+      <h2>Consultation History</h2>
+      <div class="history-filters">
+        <select id="filter-model" onchange="loadHistory()">
+          <option value="">All Models</option>
+        </select>
+        <select id="filter-category" onchange="loadHistory()">
+          <option value="">All Categories</option>
+          <option value="code-review">Code Review</option>
+          <option value="security">Security</option>
+          <option value="architecture">Architecture</option>
+          <option value="debugging">Debugging</option>
+          <option value="refactoring">Refactoring</option>
+          <option value="explanation">Explanation</option>
+          <option value="general">General</option>
+        </select>
+      </div>
+      <div id="history-content"></div>
+      <div class="pagination" id="pagination"></div>
+    </div>
+  </main>
+
+  <script>
+    let costChart = null;
+    let categoryChart = null;
+    let historyPage = 0;
+    const PAGE_SIZE = 20;
+
+    const CATEGORY_COLORS = {
+      'code-review': '#6c63ff',
+      'security': '#f87171',
+      'architecture': '#60a5fa',
+      'debugging': '#fb923c',
+      'refactoring': '#34d399',
+      'explanation': '#fbbf24',
+      'general': '#8b8fa3',
+    };
+
+    async function api(path) {
+      try {
+        const res = await fetch(path);
+        return res.json();
+      } catch (e) {
+        console.error('API error:', path, e);
+        return null;
+      }
+    }
+
+    function stars(rating) {
+      if (!rating) return '<span style="color:var(--text-dim)">--</span>';
+      const full = Math.round(rating);
+      return '<span class="rating-stars">' + '\u2605'.repeat(full) + '\u2606'.repeat(5 - full) + '</span> ' + rating.toFixed(1);
+    }
+
+    function timeAgo(ts) {
+      const diff = Date.now() - ts;
+      const mins = Math.floor(diff / 60000);
+      if (mins < 1) return 'just now';
+      if (mins < 60) return mins + 'm ago';
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return hrs + 'h ago';
+      const days = Math.floor(hrs / 24);
+      return days + 'd ago';
+    }
+
+    function esc(str) {
+      if (!str) return '';
+      return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function toggleDetail(rowId, summaryRow) {
+      const detail = document.getElementById(rowId);
+      if (!detail) return;
+      detail.classList.toggle('visible');
+      summaryRow.classList.toggle('expanded');
+    }
+
+    function buildDetailPanel(r) {
+      const d = r.details || {};
+      let html = '<div class="detail-panel">';
+
+      // Meta chips
+      html += '<div class="detail-meta">';
+      html += metaItem('Model', r.model);
+      html += metaItem('Category', r.category);
+      html += metaItem('Date', new Date(r.timestamp).toLocaleString());
+      html += metaItem('Duration', (r.auto.durationMs / 1000).toFixed(1) + 's');
+      html += metaItem('Cost', d.costUsd != null ? '$' + d.costUsd.toFixed(4) : '--');
+      html += metaItem('Prompt Tokens', r.auto.promptTokens.toLocaleString());
+      html += metaItem('Completion Tokens', r.auto.completionTokens.toLocaleString());
+      html += metaItem('Total Tokens', r.auto.totalTokens.toLocaleString());
+      html += metaItem('Tool Calls', r.auto.toolCallCount);
+      html += metaItem('Files Examined', r.auto.filesExamined);
+      if (r.rating) html += metaItem('Rating', r.rating + '/5' + (r.ratingNotes ? ' — ' + esc(r.ratingNotes) : ''));
+      if (r.auto.stoppedByBudget) html += metaItem('Budget', 'Stopped early');
+      if (d.workingDirectory) html += metaItem('Working Dir', d.workingDirectory);
+      html += '</div>';
+
+      // Prompt & Response
+      html += '<div class="detail-grid">';
+
+      html += '<div class="detail-section"><h4>Prompt</h4>';
+      html += '<pre>' + esc(d.fullPrompt || d.promptSummary || '--') + '</pre></div>';
+
+      html += '<div class="detail-section"><h4>Response</h4>';
+      html += '<pre>' + esc(d.fullResponse || d.responsePreview || '--') + '</pre></div>';
+
+      html += '</div>';
+
+      // Tool calls & Files
+      if ((d.toolCallLog && d.toolCallLog.length > 0) || (d.filesRead && d.filesRead.length > 0)) {
+        html += '<div class="detail-grid">';
+
+        if (d.toolCallLog && d.toolCallLog.length > 0) {
+          html += '<div class="detail-section"><h4>Tool Call Log (' + d.toolCallLog.length + ')</h4>';
+          html += '<ul class="tool-call-list">';
+          for (const tc of d.toolCallLog) {
+            const paren = tc.indexOf('(');
+            if (paren > 0) {
+              html += '<li><span class="tc-name">' + esc(tc.slice(0, paren)) + '</span>' + esc(tc.slice(paren)) + '</li>';
+            } else {
+              html += '<li>' + esc(tc) + '</li>';
+            }
+          }
+          html += '</ul></div>';
+        } else if (d.toolsUsed && d.toolsUsed.length > 0) {
+          html += '<div class="detail-section"><h4>Tools Used</h4>';
+          html += '<div class="files-list">' + d.toolsUsed.map(t => '<span class="file-tag">' + esc(t) + '</span>').join('') + '</div></div>';
+        }
+
+        if (d.filesRead && d.filesRead.length > 0) {
+          html += '<div class="detail-section"><h4>Files Examined (' + d.filesRead.length + ')</h4>';
+          html += '<div class="files-list">' + d.filesRead.map(f => '<span class="file-tag">' + esc(f) + '</span>').join('') + '</div></div>';
+        }
+
+        html += '</div>';
+      }
+
+      html += '</div>';
+      return html;
+    }
+
+    function metaItem(label, value) {
+      return '<div class="detail-meta-item"><div class="dm-label">' + esc(label) + '</div><div class="dm-value">' + value + '</div></div>';
+    }
+
+    function emptyChart(containerId, message) {
+      const el = document.getElementById(containerId);
+      if (el) {
+        el.innerHTML = `<div class="empty-state" style="height:100%;display:flex;align-items:center;justify-content:center"><p>${message}</p></div>`;
+      }
+    }
+
+    async function loadSummary() {
+      const s = await api('/api/summary');
+      if (!s) return;
+      document.getElementById('total-consults').textContent = s.totalConsultations;
+      document.getElementById('recent-activity').textContent = s.recentActivity + ' in last 7 days';
+      document.getElementById('total-spend').textContent = '$' + s.totalSpend.toFixed(4);
+      document.getElementById('avg-cost').textContent = s.totalConsultations > 0
+        ? 'Avg $' + (s.totalSpend / s.totalConsultations).toFixed(4) + '/consultation'
+        : '';
+      document.getElementById('unique-models').textContent = s.uniqueModels;
+      document.getElementById('rated-count').textContent = s.ratedCount + ' rated';
+      document.getElementById('avg-rating').textContent = s.avgRating !== null ? s.avgRating.toFixed(1) + '/5' : '--';
+      document.getElementById('top-model').textContent = s.topModel
+        ? 'Top: ' + s.topModel.model.split('/').pop()
+        : '';
+    }
+
+    async function loadCostChart() {
+      const data = await api('/api/costs?days=30');
+      if (!data || data.length === 0) {
+        if (costChart) { costChart.destroy(); costChart = null; }
+        emptyChart('cost-chart-container', 'No consultation data yet. Start using consult_llm to see trends here.');
+        return;
+      }
+
+      // Restore canvas if it was replaced with empty state
+      const container = document.getElementById('cost-chart-container');
+      if (!container.querySelector('canvas')) {
+        container.innerHTML = '<canvas id="cost-chart"></canvas>';
+      }
+
+      if (costChart) costChart.destroy();
+
+      const ctx = document.getElementById('cost-chart').getContext('2d');
+      costChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: data.map(d => d.date.slice(5)),
+          datasets: [
+            {
+              label: 'Cost ($)',
+              data: data.map(d => d.cost),
+              backgroundColor: 'rgba(108, 99, 255, 0.6)',
+              borderColor: '#6c63ff',
+              borderWidth: 1,
+              borderRadius: 4,
+              yAxisID: 'y',
+              order: 2,
+            },
+            {
+              label: 'Consultations',
+              data: data.map(d => d.count),
+              type: 'line',
+              borderColor: '#34d399',
+              backgroundColor: 'rgba(52, 211, 153, 0.15)',
+              borderWidth: 2,
+              pointRadius: 4,
+              pointBackgroundColor: '#34d399',
+              yAxisID: 'y1',
+              fill: true,
+              tension: 0.3,
+              order: 1,
+            }
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: '#8b8fa3', font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: function(ctx) {
+                  if (ctx.dataset.yAxisID === 'y') return 'Cost: $' + ctx.parsed.y.toFixed(4);
+                  return 'Consultations: ' + ctx.parsed.y;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: '#8b8fa3', font: { size: 10 } },
+              grid: { color: '#2e3348' },
+            },
+            y: {
+              position: 'left',
+              beginAtZero: true,
+              ticks: { color: '#8b8fa3', callback: v => '$' + v.toFixed(2) },
+              grid: { color: '#2e3348' },
+              title: { display: true, text: 'Cost ($)', color: '#8b8fa3', font: { size: 10 } },
+            },
+            y1: {
+              position: 'right',
+              beginAtZero: true,
+              ticks: { color: '#34d399', stepSize: 1 },
+              grid: { display: false },
+              title: { display: true, text: 'Consultations', color: '#34d399', font: { size: 10 } },
+            },
+          },
+        },
+      });
+    }
+
+    async function loadCategoryChart() {
+      const data = await api('/api/categories');
+      if (!data || data.length === 0) {
+        if (categoryChart) { categoryChart.destroy(); categoryChart = null; }
+        emptyChart('category-chart-container', 'No category data yet.');
+        return;
+      }
+
+      const container = document.getElementById('category-chart-container');
+      if (!container.querySelector('canvas')) {
+        container.innerHTML = '<canvas id="category-chart"></canvas>';
+      }
+
+      if (categoryChart) categoryChart.destroy();
+
+      const ctx = document.getElementById('category-chart').getContext('2d');
+      categoryChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: data.map(d => d.category),
+          datasets: [{
+            data: data.map(d => d.count),
+            backgroundColor: data.map(d => CATEGORY_COLORS[d.category] || '#8b8fa3'),
+            borderColor: '#1a1d27',
+            borderWidth: 2,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'right',
+              labels: { color: '#8b8fa3', font: { size: 11 }, padding: 12 },
+            },
+            tooltip: {
+              callbacks: {
+                label: function(ctx) {
+                  const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                  const pct = ((ctx.parsed / total) * 100).toFixed(1);
+                  return ctx.label + ': ' + ctx.parsed + ' (' + pct + '%)';
+                }
+              }
+            }
+          },
+        },
+      });
+    }
+
+    async function loadRankings() {
+      const data = await api('/api/rankings');
+      const el = document.getElementById('rankings-content');
+      if (!data || data.length === 0) {
+        el.innerHTML = '<div class="empty-state"><h3>No data yet</h3><p>Start consulting models to see rankings here.</p></div>';
+        return;
+      }
+
+      let html = '<table><thead><tr><th>#</th><th>Model</th><th>Category</th><th>Score</th><th>Rating</th><th>Response Rate</th><th>Avg Tools</th><th>Avg Tokens</th><th>Consultations</th></tr></thead><tbody>';
+
+      data.forEach((s, i) => {
+        const scorePct = Math.min(s.compositeScore, 100);
+        const scoreColor = scorePct >= 80 ? 'var(--green)' : scorePct >= 50 ? 'var(--yellow)' : 'var(--red)';
+        const respBadge = s.responseRate >= 0.9 ? 'badge-green' : s.responseRate >= 0.7 ? 'badge-yellow' : 'badge-red';
+
+        html += `<tr>
+          <td>${i + 1}</td>
+          <td class="model-name">${s.model}</td>
+          <td><span class="badge badge-blue">${s.category}</span></td>
+          <td><span class="score-bar" style="width:${scorePct}px;background:${scoreColor}"></span>${s.compositeScore}</td>
+          <td>${stars(s.avgRating)}</td>
+          <td><span class="badge ${respBadge}">${(s.responseRate * 100).toFixed(0)}%</span></td>
+          <td>${s.avgToolCalls.toFixed(1)}</td>
+          <td>${s.avgTokens.toLocaleString()}</td>
+          <td>${s.consultations}</td>
+        </tr>`;
+      });
+
+      html += '</tbody></table>';
+      el.innerHTML = html;
+
+      // Populate model filter
+      const modelFilter = document.getElementById('filter-model');
+      const currentVal = modelFilter.value;
+      const models = [...new Set(data.map(s => s.model))];
+      modelFilter.innerHTML = '<option value="">All Models</option>' +
+        models.map(m => `<option value="${m}"${m === currentVal ? ' selected' : ''}>${m}</option>`).join('');
+    }
+
+    async function loadHistory() {
+      historyPage = 0;
+      await renderHistory();
+    }
+
+    async function renderHistory() {
+      const model = document.getElementById('filter-model').value;
+      const category = document.getElementById('filter-category').value;
+
+      let url = `/api/history?limit=${PAGE_SIZE}&offset=${historyPage * PAGE_SIZE}`;
+      if (model) url += '&model=' + encodeURIComponent(model);
+      if (category) url += '&category=' + encodeURIComponent(category);
+
+      const result = await api(url);
+      const el = document.getElementById('history-content');
+
+      if (!result || !result.records || result.records.length === 0) {
+        el.innerHTML = '<div class="empty-state"><h3>No consultations found</h3><p>Consultations will appear here as you use the MCP tools.</p></div>';
+        document.getElementById('pagination').innerHTML = '';
+        return;
+      }
+
+      const { records, total } = result;
+
+      let html = '<table><thead><tr><th></th><th>Time</th><th>Model</th><th>Category</th><th>Prompt</th><th>Cost</th><th>Tokens</th><th>Tools</th><th>Duration</th><th>Rating</th></tr></thead><tbody>';
+
+      for (let idx = 0; idx < records.length; idx++) {
+        const r = records[idx];
+        const catColor = CATEGORY_COLORS[r.category] || '#8b8fa3';
+        const promptText = r.details?.promptSummary || '--';
+        const safePrompt = promptText.replace(/"/g, '&quot;').replace(/</g, '&lt;');
+        const rowId = 'row-' + idx;
+
+        // Summary row
+        html += `<tr class="expandable" onclick="toggleDetail('${rowId}', this)">
+          <td>${timeAgo(r.timestamp)}</td>
+          <td class="model-name">${esc(r.model)}</td>
+          <td><span class="badge" style="background:${catColor}22;color:${catColor}">${r.category}</span></td>
+          <td class="prompt-preview">${safePrompt}</td>
+          <td class="cost">${r.details?.costUsd != null ? '$' + r.details.costUsd.toFixed(4) : '--'}</td>
+          <td>${r.auto.totalTokens.toLocaleString()}</td>
+          <td>${r.auto.toolCallCount}</td>
+          <td>${(r.auto.durationMs / 1000).toFixed(1)}s</td>
+          <td>${stars(r.rating)}</td>
+        </tr>`;
+
+        // Expandable detail row
+        html += `<tr class="detail-row" id="${rowId}"><td colspan="10">`;
+        html += buildDetailPanel(r);
+        html += `</td></tr>`;
+      }
+
+      html += '</tbody></table>';
+      el.innerHTML = html;
+
+      // Pagination
+      const totalPages = Math.ceil(total / PAGE_SIZE);
+      const pag = document.getElementById('pagination');
+      if (totalPages <= 1) { pag.innerHTML = ''; return; }
+
+      let pagHtml = `<button onclick="prevPage()" ${historyPage === 0 ? 'disabled' : ''}>&laquo; Prev</button>`;
+      pagHtml += `<span style="padding:0.3rem 0.5rem;color:var(--text-dim);font-size:0.8rem">${historyPage + 1} / ${totalPages}</span>`;
+      pagHtml += `<button onclick="nextPage()" ${historyPage >= totalPages - 1 ? 'disabled' : ''}>Next &raquo;</button>`;
+      pag.innerHTML = pagHtml;
+    }
+
+    function prevPage() { if (historyPage > 0) { historyPage--; renderHistory(); } }
+    function nextPage() { historyPage++; renderHistory(); }
+
+    async function loadAll() {
+      // Run independently so one failure doesn't break others
+      const results = await Promise.allSettled([
+        loadSummary(),
+        loadCostChart(),
+        loadCategoryChart(),
+        loadRankings(),
+        loadHistory(),
+      ]);
+      results.forEach((r, i) => {
+        if (r.status === 'rejected') {
+          console.error('Failed to load section', i, r.reason);
+        }
+      });
+    }
+
+    // Initial load
+    loadAll();
+
+    // Auto-refresh every 30 seconds
+    setInterval(loadAll, 30000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "openrouter-mcp-dashboard",
+  "version": "1.0.0",
+  "description": "Web dashboard for OpenRouter MCP performance data",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  },
+  "packageManager": "pnpm@10.18.1"
+}
