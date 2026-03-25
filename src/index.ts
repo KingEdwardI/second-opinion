@@ -17,7 +17,7 @@ import {
 } from "./performance.js";
 
 const server = new McpServer({
-  name: "openrouter-mcp",
+  name: "second-opinion",
   version: "2.0.0",
 });
 
@@ -725,7 +725,7 @@ Your approach:
 async function main() {
   const transport = new StdioServerTransport();
   await server.connect(transport);
-  console.error("OpenRouter MCP server v2.0.0 running on stdio");
+  console.error("Second Opinion v2.0.0 running on stdio");
 }
 
 main().catch((e) => {

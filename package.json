@@ -1,5 +1,5 @@
 {
-  "name": "openrouter-mcp",
+  "name": "second-opinion",
   "version": "1.0.0",
   "description": "MCP server for consulting other LLMs via OpenRouter",
   "type": "module",

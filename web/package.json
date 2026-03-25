@@ -1,7 +1,7 @@
 {
-  "name": "openrouter-mcp-dashboard",
+  "name": "second-opinion-dashboard",
   "version": "1.0.0",
-  "description": "Web dashboard for OpenRouter MCP performance data",
+  "description": "Web dashboard for Second Opinion performance data",
   "type": "module",
   "scripts": {
     "start": "node server.js",

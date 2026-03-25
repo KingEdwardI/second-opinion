@@ -1,4 +1,4 @@
-# openrouter-mcp
+# second-opinion
 
 An MCP server that gives Claude Code the ability to consult other LLMs for second opinions, code reviews, security audits, and more. Routes through [OpenRouter](https://openrouter.ai) for access to hundreds of models.
 
@@ -23,7 +23,7 @@ Built-in performance tracking learns which models are best at which tasks, and a
 ```bash
 # Clone and install
 git clone <repo-url>
-cd openrouter-mcp
+cd second-opinion
 pnpm install
 pnpm build
 
@@ -38,7 +38,7 @@ Get an API key from [openrouter.ai/keys](https://openrouter.ai/keys), then follo
 ```bash
 claude mcp add openrouter -s user \
   -e "OPENROUTER_API_KEY=your-key-here" \
-  -- node /path/to/openrouter-mcp/dist/index.js
+  -- node /path/to/second-opinion/dist/index.js
 ```
 
 ### OpenAI Codex CLI
@@ -48,7 +48,7 @@ Add to `~/.codex/config.toml` (global) or `.codex/config.toml` (project):
 ```toml
 [mcp_servers.openrouter]
 command = "node"
-args = ["/path/to/openrouter-mcp/dist/index.js"]
+args = ["/path/to/second-opinion/dist/index.js"]
 
 [mcp_servers.openrouter.env]
 OPENROUTER_API_KEY = "your-key-here"
@@ -63,7 +63,7 @@ Add to `opencode.json` at your project root:
   "mcp": {
     "openrouter": {
       "type": "local",
-      "command": ["node", "/path/to/openrouter-mcp/dist/index.js"],
+      "command": ["node", "/path/to/second-opinion/dist/index.js"],
       "enabled": true,
       "environment": {
         "OPENROUTER_API_KEY": "your-key-here"
@@ -82,7 +82,7 @@ Add to `~/.cursor/mcp.json` (global) or `.cursor/mcp.json` (project):
   "mcpServers": {
     "openrouter": {
       "command": "node",
-      "args": ["/path/to/openrouter-mcp/dist/index.js"],
+      "args": ["/path/to/second-opinion/dist/index.js"],
       "env": {
         "OPENROUTER_API_KEY": "your-key-here"
       }
@@ -100,7 +100,7 @@ Add to `~/.codeium/windsurf/mcp_config.json`:
   "mcpServers": {
     "openrouter": {
       "command": "node",
-      "args": ["/path/to/openrouter-mcp/dist/index.js"],
+      "args": ["/path/to/second-opinion/dist/index.js"],
       "env": {
         "OPENROUTER_API_KEY": "your-key-here"
       }
@@ -118,7 +118,7 @@ Add via Cline's MCP Servers UI, or edit `cline_mcp_settings.json`:
   "mcpServers": {
     "openrouter": {
       "command": "node",
-      "args": ["/path/to/openrouter-mcp/dist/index.js"],
+      "args": ["/path/to/second-opinion/dist/index.js"],
       "env": {
         "OPENROUTER_API_KEY": "your-key-here"
       },
@@ -131,7 +131,7 @@ Add via Cline's MCP Servers UI, or edit `cline_mcp_settings.json`:
 
 ### Any MCP-compatible tool
 
-This is a standard stdio MCP server. Any tool that supports the [Model Context Protocol](https://modelcontextprotocol.io) can use it. Set the command to `node /path/to/openrouter-mcp/dist/index.js` and pass `OPENROUTER_API_KEY` as an environment variable.
+This is a standard stdio MCP server. Any tool that supports the [Model Context Protocol](https://modelcontextprotocol.io) can use it. Set the command to `node /path/to/second-opinion/dist/index.js` and pass `OPENROUTER_API_KEY` as an environment variable.
 
 ## MCP Tools
 
@@ -199,7 +199,7 @@ The composite score (0-100) blends:
 - Tool engagement: 15%
 - Token efficiency: 10%
 
-Data is stored at `~/.openrouter-mcp/model-performance.json`.
+Data is stored at `~/.second-opinion/model-performance.json`.
 
 ## Project Structure
 

@@ -11,7 +11,7 @@ export const TASK_CATEGORIES = [
     "general",
 ];
 // --- Storage ---
-const STORE_DIR = join(homedir(), ".openrouter-mcp");
+const STORE_DIR = join(homedir(), ".second-opinion");
 const STORE_PATH = join(STORE_DIR, "model-performance.json");
 function ensureStoreDir() {
     if (!existsSync(STORE_DIR)) {

@@ -9,8 +9,8 @@ function headers() {
     return {
         Authorization: `Bearer ${getApiKey()}`,
         "Content-Type": "application/json",
-        "HTTP-Referer": "https://github.com/openrouter-mcp",
-        "X-Title": "OpenRouter MCP Server",
+        "HTTP-Referer": "https://github.com/second-opinion",
+        "X-Title": "Second Opinion",
     };
 }
 // --- Model cache (refreshed every 10 minutes) ---

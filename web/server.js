@@ -82,5 +82,5 @@ app.get("/api/suggest", (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`OpenRouter MCP Dashboard running at http://localhost:${PORT}`);
+  console.log(`Second Opinion Dashboard running at http://localhost:${PORT}`);
 });

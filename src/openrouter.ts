@@ -55,8 +55,8 @@ function headers(): Record<string, string> {
   return {
     Authorization: `Bearer ${getApiKey()}`,
     "Content-Type": "application/json",
-    "HTTP-Referer": "https://github.com/openrouter-mcp",
-    "X-Title": "OpenRouter MCP Server",
+    "HTTP-Referer": "https://github.com/second-opinion",
+    "X-Title": "Second Opinion",
   };
 }
 
